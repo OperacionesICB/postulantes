@@ -8,6 +8,7 @@
   :root{
     --bg:#f6f7f9; --card:#fff; --ink:#1b2430; --mut:#677385; --line:#e3e7ee; --brand:#1f4e79;
     --pen:#b45309; --penbg:#fef3c7; --cur:#1d4ed8; --curbg:#dbeafe; --ing:#047857; --ingbg:#d1fae5; --rec:#b91c1c; --recbg:#fee2e2;
+    --cl:#6d28d9; --clbg:#ede9fe; --doc:#c2410c; --docbg:#ffedd5; --dok:#0f766e; --dokbg:#ccfbf1; --nos:#475569; --nosbg:#e2e8f0;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -29,13 +30,19 @@
   .bar button{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;cursor:pointer}
   .meta{margin-left:auto;font-size:12.5px;color:var(--mut)}
   .tablewrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
-  table{border-collapse:collapse;width:100%;min-width:1000px;font-size:14px}
+  table{border-collapse:collapse;width:100%;min-width:1150px;font-size:14px}
   th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
   th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);background:#fafbfc;position:sticky;top:0}
   tr:last-child td{border-bottom:0}
   .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
   .b-pen{background:var(--penbg);color:var(--pen)} .b-cur{background:var(--curbg);color:var(--cur)}
   .b-ing{background:var(--ingbg);color:var(--ing)} .b-rec{background:var(--recbg);color:var(--rec)}
+  .b-cl{background:var(--clbg);color:var(--cl)} .b-doc{background:var(--docbg);color:var(--doc)}
+  .b-dok{background:var(--dokbg);color:var(--dok)} .b-nos{background:var(--nosbg);color:var(--nos)}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;max-width:300px}
+  .chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+  .c-ok{background:var(--ingbg);color:var(--ing)} .c-no{background:var(--recbg);color:var(--rec)} .c-pen{background:#eef0f4;color:var(--mut)}
+  .ingreso{display:block;margin-top:5px;font-weight:600;color:var(--ing)}
   .steps{display:flex;align-items:center;gap:4px;margin-top:6px}
   .dot{width:10px;height:10px;border-radius:50%;background:#d5dae3}
   .line{width:18px;height:2px;background:#d5dae3}
@@ -86,13 +93,13 @@
   </div>
   <div class="tablewrap">
     <table>
-      <thead><tr><th>Fecha</th><th>Postulante</th><th>RUT</th><th>Correo</th><th>Supervisor</th><th>Zona</th><th>Estado</th><th>Nota</th></tr></thead>
+      <thead><tr><th>Fecha</th><th>Postulante</th><th>RUT</th><th>Correo</th><th>Supervisor</th><th>Zona</th><th>Estado</th><th>Cursos</th><th>Nota</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <div class="empty" id="empty" hidden>No hay postulantes con ese filtro.</div>
   </div>
 </main>
-<footer>Etapas: Pendiente de revisión → Enviado a curso → Ingresó. Si el estado es Rechazado, el proceso termina.</footer>
+<footer>Etapas: Pendiente de revisión → Enviado a curso → Cursos listos → Docs en RRHH → Docs OK → Ingresó. Si el estado es Rechazado o No sigue, el proceso termina.</footer>
 
 <script>
 /* ====== CONFIGURACIÓN ======
@@ -103,16 +110,22 @@ const CONFIG = {
   REFRESCO_SEGUNDOS: 60
 };
 
-const ESTADOS = ["Pendiente de revisión","Enviado a curso","Ingresó","Rechazado"];
-const CLASES  = {"Pendiente de revisión":"b-pen","Enviado a curso":"b-cur","Ingresó":"b-ing","Rechazado":"b-rec"};
+const FLUJO   = ["Pendiente de revisión","Enviado a curso","Cursos listos","Docs en RRHH","Docs OK","Ingresó"];
+const FINALES = ["Rechazado","No sigue"];
+const ESTADOS = [...FLUJO, ...FINALES];
+const CLASES  = {"Pendiente de revisión":"b-pen","Enviado a curso":"b-cur","Cursos listos":"b-cl","Docs en RRHH":"b-doc","Docs OK":"b-dok","Ingresó":"b-ing","Rechazado":"b-rec","No sigue":"b-nos"};
 
-const DEMO = `Fecha,Postulante,RUT,Correo,Cod,Supervisor,Zona,Estado,Nota
-2026-11-27,Camila Rojas Pérez,11111111-1,camila@ejemplo.cl,M001,Supervisor Uno,OA · Zonal Norte,Pendiente de revisión,
-2026-11-26,Matías Soto Díaz,22222222-2,matias@ejemplo.cl,M002,Supervisor Dos,JT · Zonal Centro,Pendiente de revisión,
-2026-11-24,Daniela Silva Mora,33333333-3,daniela@ejemplo.cl,M001,Supervisor Uno,OA · Zonal Norte,Enviado a curso,Resultado el viernes
-2026-11-20,Nicolás Vera Lagos,44444444-4,nicolas@ejemplo.cl,M003,Supervisor Tres,IV · Zonal Sur,Ingresó,
-2026-11-18,Javiera Torres Ruiz,12345678-9,javiera@ejemplo.cl,M002,Supervisor Dos,JT · Zonal Centro,Rechazado,
-2026-11-10,Felipe Araya Rey,66666666-6,felipe@ejemplo.cl,M003,Supervisor Tres,IV · Zonal Sur,Enviado a curso,`;
+const DEMO = `Fecha,Postulante,RUT,Correo,Cod,Supervisor,Zona,Estado,Nota,Clientes,Inducción,Conducción,Fecha ingreso
+2026-11-27,Camila Rojas Pérez,11111111-1,camila@ejemplo.cl,M001,Supervisor Uno,OA · Zonal Norte,Pendiente de revisión,,,,,
+2026-11-26,Matías Soto Díaz,22222222-2,matias@ejemplo.cl,M002,Supervisor Dos,JT · Zonal Centro,Pendiente de revisión,,,,,
+2026-11-24,Daniela Silva Mora,33333333-3,daniela@ejemplo.cl,M001,Supervisor Uno,OA · Zonal Norte,Enviado a curso,Resultado el viernes,Aprobado,,,
+2026-11-23,Pablo Núñez Rey,55555555-5,pablo@ejemplo.cl,M001,Supervisor Uno,OA · Zonal Norte,Cursos listos,,Aprobado,Aprobado,Aprobado,
+2026-11-22,Sofía Lagos Mena,77777777-7,sofia@ejemplo.cl,M002,Supervisor Dos,JT · Zonal Centro,Docs en RRHH,Documentos enviados,Aprobado,Aprobado,Aprobado,
+2026-11-21,Tomás Vidal Paz,88888888-8,tomas@ejemplo.cl,M003,Supervisor Tres,IV · Zonal Sur,Docs OK,,Aprobado,Aprobado,Aprobado,
+2026-11-20,Nicolás Vera Lagos,44444444-4,nicolas@ejemplo.cl,M003,Supervisor Tres,IV · Zonal Sur,Ingresó,,Aprobado,Aprobado,Aprobado,2026-12-01
+2026-11-18,Javiera Torres Ruiz,12345678-9,javiera@ejemplo.cl,M002,Supervisor Dos,JT · Zonal Centro,Rechazado,,Rechazado,Rechazado,Aprobado,
+2026-11-12,Ignacio Soto Cid,99999999-9,ignacio@ejemplo.cl,M001,Supervisor Uno,OA · Zonal Norte,No sigue,Eligió a otro postulante,Aprobado,Aprobado,Aprobado,
+2026-11-10,Felipe Araya Rey,66666666-6,felipe@ejemplo.cl,M003,Supervisor Tres,IV · Zonal Sur,Enviado a curso,,,,,`;
 
 // Vista personal: abre el enlace con ?sup=M030 para mostrar solo a ese supervisor
 const SUP = (new URLSearchParams(location.search).get("sup") || "").trim().toUpperCase();
@@ -147,11 +160,14 @@ function aObjetos(text){
   const cab = filas[0].map(h => h.trim().toLowerCase());
   const ix = (...ns) => { for (const n of ns){ const i = cab.indexOf(n); if (i >= 0) return i; } return -1; };
   const iF = ix("fecha"), iP = ix("postulante"), iR = ix("rut"), iM = ix("correo","email"), iS = ix("supervisor","jefatura"),
-        iC = ix("cod","código","codigo"), iZ = ix("zona"), iE = ix("estado"), iN = ix("nota");
+        iC = ix("cod","código","codigo"), iZ = ix("zona"), iE = ix("estado"), iN = ix("nota"),
+        iC1 = ix("clientes","creciendo con clientes"), iC2 = ix("inducción","induccion","inducción al canal tradicional"),
+        iC3 = ix("conducción","conduccion","manejo a la defensiva","manejo"), iI = ix("fecha ingreso","fecha de ingreso");
   const g = (r,i) => i >= 0 ? (r[i] || "").trim() : "";
   const out = filas.slice(1).map(r => ({
     fecha: g(r,iF), postulante: g(r,iP), rut: g(r,iR), correo: g(r,iM), cod: g(r,iC), supervisor: g(r,iS), zona: g(r,iZ),
-    estado: g(r,iE) || ESTADOS[0], nota: g(r,iN)
+    estado: g(r,iE) || ESTADOS[0], nota: g(r,iN),
+    cursos: [g(r,iC1), g(r,iC2), g(r,iC3)], ingreso: g(r,iI)
   })).filter(d => d.postulante || d.rut)
      .sort((a,b) => b.fecha.localeCompare(a.fecha));
   marcarAlertas(out);
@@ -182,15 +198,28 @@ function marcarAlertas(lista){
 function fmtFecha(f){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(f); return m ? `${m[3]}-${m[2]}-${m[1]}` : f; }
 
 function pasos(estado){
-  const idx = estado === "Rechazado" ? 1 : Math.max(0, ESTADOS.indexOf(estado));
-  const rej = estado === "Rechazado";
-  const n = rej ? 2 : 3;
-  let h = `<div class="steps ${rej ? "rej" : ""}" aria-hidden="true">`;
+  const final = FINALES.includes(estado);
+  const idx = final ? 1 : Math.max(0, FLUJO.indexOf(estado));
+  const n = final ? 2 : FLUJO.length;
+  let h = `<div class="steps ${final ? "rej" : ""}" aria-hidden="true">`;
   for (let i = 0; i < n; i++){
     h += `<span class="dot ${i <= idx ? "on" : ""}"></span>`;
     if (i < n - 1) h += `<span class="line ${i < idx ? "on" : ""}"></span>`;
   }
   return h + "</div>";
+}
+
+const NOM_CURSOS = ["Clientes","Inducción","Conducción"];
+function cursosHtml(d){
+  const hayDato = d.cursos.some(Boolean);
+  const avanzado = FLUJO.indexOf(d.estado) >= 1;
+  if (!hayDato && !avanzado) return "";
+  return `<span class="chips">` + d.cursos.map((v,i) => {
+    const t = v.toLowerCase();
+    const k = t.startsWith("aprob") ? "c-ok" : t.startsWith("rechaz") ? "c-no" : "c-pen";
+    const sim = k === "c-ok" ? "✓" : k === "c-no" ? "✗" : "…";
+    return `<span class="chip ${k}" title="${esc(NOM_CURSOS[i])}: ${esc(v || "Aún no realiza")}">${sim} ${esc(NOM_CURSOS[i])}</span>`;
+  }).join("") + `</span>`;
 }
 
 function llenar(sel, valores, todos){
@@ -241,7 +270,8 @@ function render(){
     <td class="small wrap" data-label="Correo">${esc(d.correo)}</td>
     <td data-label="Supervisor">${esc(d.supervisor)}</td>
     <td class="small nw" data-label="Zona">${esc(d.zona)}</td>
-    <td class="nw" data-label="Estado"><span><span class="badge ${CLASES[d.estado] || "b-pen"}">${esc(d.estado)}</span>${pasos(d.estado)}</span></td>
+    <td class="nw" data-label="Estado"><span><span class="badge ${CLASES[d.estado] || "b-pen"}">${esc(d.estado)}</span>${pasos(d.estado)}${d.ingreso ? `<span class="small ingreso">Ingreso: ${esc(fmtFecha(d.ingreso))}</span>` : ""}</span></td>
+    <td class="small" data-label="Cursos">${cursosHtml(d)}</td>
     <td class="small" data-label="Nota">${esc(d.nota)}</td></tr>`).join("");
   $("empty").hidden = lista.length > 0;
 }
