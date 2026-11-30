@@ -39,9 +39,10 @@
   .b-ing{background:var(--ingbg);color:var(--ing)} .b-rec{background:var(--recbg);color:var(--rec)}
   .b-cl{background:var(--clbg);color:var(--cl)} .b-doc{background:var(--docbg);color:var(--doc)}
   .b-dok{background:var(--dokbg);color:var(--dok)} .b-nos{background:var(--nosbg);color:var(--nos)}
-  .chips{display:flex;flex-wrap:wrap;gap:4px;max-width:300px}
-  .chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
-  .c-ok{background:var(--ingbg);color:var(--ing)} .c-no{background:var(--recbg);color:var(--rec)} .c-pen{background:#eef0f4;color:var(--mut)}
+  .chips{display:flex;align-items:center;gap:5px}
+  .chip{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:12px;font-weight:700;cursor:default}
+  .c-ok{background:var(--ingbg);color:var(--ing)} .c-no{background:var(--recbg);color:var(--rec)} .c-pen{background:#eef0f4;color:#9aa4b2}
+  .cnt{font-size:12px;color:var(--mut);margin-left:4px;font-weight:600}
   .ingreso{display:block;margin-top:5px;font-weight:600;color:var(--ing)}
   .steps{display:flex;align-items:center;gap:4px;margin-top:6px}
   .dot{width:10px;height:10px;border-radius:50%;background:#d5dae3}
@@ -99,7 +100,7 @@
     <div class="empty" id="empty" hidden>No hay postulantes con ese filtro.</div>
   </div>
 </main>
-<footer>Etapas: Pendiente de revisión → Enviado a curso → Cursos listos → Docs en RRHH → Docs OK → Ingresó. Si el estado es Rechazado o No sigue, el proceso termina.</footer>
+<footer>Etapas: Pendiente de revisión → Enviado a curso → Cursos listos → Docs en RRHH → Docs OK → Ingresó. Si el estado es Rechazado o No sigue, el proceso termina.<br>Cursos: <b>C</b> Clientes · <b>I</b> Inducción · <b>M</b> Manejo a la defensiva — verde aprobado, rojo rechazado, gris aún sin resultado.</footer>
 
 <script>
 /* ====== CONFIGURACIÓN ======
@@ -209,17 +210,19 @@ function pasos(estado){
   return h + "</div>";
 }
 
-const NOM_CURSOS = ["Clientes","Inducción","Conducción"];
+const NOM_CURSOS = ["Clientes","Inducción","Manejo a la defensiva"], LET_CURSOS = ["C","I","M"];
 function cursosHtml(d){
   const hayDato = d.cursos.some(Boolean);
   const avanzado = FLUJO.indexOf(d.estado) >= 1;
   if (!hayDato && !avanzado) return "";
-  return `<span class="chips">` + d.cursos.map((v,i) => {
+  let ok = 0;
+  const pts = d.cursos.map((v,i) => {
     const t = v.toLowerCase();
     const k = t.startsWith("aprob") ? "c-ok" : t.startsWith("rechaz") ? "c-no" : "c-pen";
-    const sim = k === "c-ok" ? "✓" : k === "c-no" ? "✗" : "…";
-    return `<span class="chip ${k}" title="${esc(NOM_CURSOS[i])}: ${esc(v || "Aún no realiza")}">${sim} ${esc(NOM_CURSOS[i])}</span>`;
-  }).join("") + `</span>`;
+    if (k === "c-ok") ok++;
+    return `<span class="chip ${k}" title="${esc(NOM_CURSOS[i])}: ${esc(v || "Aún no realiza")}">${LET_CURSOS[i]}</span>`;
+  }).join("");
+  return `<span class="chips">${pts}<span class="cnt">${ok}/3</span></span>`;
 }
 
 function llenar(sel, valores, todos){
