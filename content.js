@@ -100,12 +100,25 @@
 
   /* 4) Extraer cursos, estados y notas */
   async function scrapeCourses() {
-    let rows = await waitFor(() => qa(S.courseRow), C.WAIT_ROWS_MS);
+    // Si no hay courseRow: cada courseName sube hasta el contenedor que tiene courseStatus y un único courseName
+    const findRows = () => {
+      if (S.courseRow) return qa(S.courseRow);
+      const rs = [];
+      for (const t of qa(S.courseName)) {
+        let n = t.parentElement;
+        while (n && n !== document.body) {
+          if (q(S.courseStatus, n) && qa(S.courseName, n).length === 1) { rs.push(n); break; }
+          n = n.parentElement;
+        }
+      }
+      return rs;
+    };
+    let rows = await waitFor(findRows, C.WAIT_ROWS_MS);
     if (!rows) {
       return { ok: false, pageText: txt(document.body).slice(0, 1200), url: location.href };
     }
     await sleep(C.SETTLE_MS); // por si las notas se pintan después
-    rows = qa(S.courseRow);
+    rows = findRows();
     const courses = rows
       .map((r) => ({
         nombre: txt(q(S.courseName, r)) || txt(r).slice(0, 80),
