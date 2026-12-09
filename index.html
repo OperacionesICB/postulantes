@@ -110,6 +110,8 @@
     <button id="alertas" type="button" title="Mostrar solo postulantes con RUT inválido o repetido">⚠ Solo con alertas</button>
     <span class="seg" id="vista" role="group" aria-label="Cambiar vista"><button type="button" data-v="tablero" aria-pressed="true">Tablero</button><button type="button" data-v="tabla" aria-pressed="false">Tabla</button></span>
     <button id="refresh" type="button">Actualizar ahora</button>
+    <button id="btnCursos" type="button" title="Consulta en la plataforma de capacitación los cursos de los postulantes en «Enviado a curso». Requiere la extensión instalada en este Chrome.">Actualizar cursos</button>
+    <span class="meta" id="metaCursos" style="margin-left:0"></span>
     <span class="meta" id="meta"></span>
   </div>
   <div id="board" class="board" hidden></div>
@@ -195,6 +197,7 @@ function aObjetos(text){
     cursos: [g(r,iC1), g(r,iC2), g(r,iC3)], ingreso: g(r,iI)
   })).filter(d => d.postulante || d.rut)
      .sort((a,b) => b.fecha.localeCompare(a.fecha));
+  aplicarCursosExt(out);
   marcarAlertas(out);
   return out;
 }
@@ -358,6 +361,81 @@ async function cargar(){
     b.innerHTML = `<div class="banner err">No se pudo actualizar${ultimaOk ? " (se muestran los últimos datos cargados)" : ""}. Se reintentará automáticamente.<br><small>Detalle técnico: ${esc(e && e.message ? e.message : e)}</small></div>`;
   }
 }
+
+/* ====== Cursos consultados con la extensión de Chrome ======
+   La extensión (carpeta /extension) entra a la plataforma de capacitación con cada RUT y devuelve el estado
+   de los 3 cursos. Se guardan SOLO en este navegador (localStorage) y se superponen a los datos de la hoja. */
+const LS_CURSOS = "icb_cursos_ext";
+function leerCursosExt(){ try{ return JSON.parse(localStorage.getItem(LS_CURSOS) || "{}"); }catch(e){ return {}; } }
+function guardarCursosExt(o){ try{ localStorage.setItem(LS_CURSOS, JSON.stringify(o)); }catch(e){} }
+function aplicarCursosExt(lista){
+  const ext = leerCursosExt();
+  lista.forEach(d => { const e = ext[normRut(d.rut)]; if (e && Array.isArray(e.cursos)) { d.cursos = e.cursos.slice(0,3); d.cursosFecha = e.fecha; } });
+}
+// Orden de la extensión = Clientes, Inducción, Manejo a la defensiva
+function mapCursos(courses){
+  return [0,1,2].map(i => {
+    const c = (courses || [])[i]; if (!c) return "";
+    if (c.completo) return "Aprobado";
+    return /rechaz|reprob/i.test(c.estado || "") ? "Rechazado" : "";
+  });
+}
+
+let extActiva = false, extCorriendo = false, extErrores = [];
+const aExt = msg => window.postMessage(Object.assign({source:"ICB_PAGE"}, msg), location.origin);
+const msgCursos = t => { $("metaCursos").textContent = t; };
+function btnCursos(corriendo){ extCorriendo = corriendo; $("btnCursos").textContent = corriendo ? "Detener actualización" : "Actualizar cursos"; }
+
+window.addEventListener("message", ev => {
+  if (ev.source !== window || !ev.data || ev.data.source !== "ICB_EXT") return;
+  const m = ev.data;
+  if (m.type === "READY") { extActiva = true; return; }
+  if (m.type === "STARTED") { msgCursos(`Iniciando: ${m.total} postulante(s)…`); return; }
+  if (m.type === "PROGRESS") { msgCursos(`Consultando ${m.i} de ${m.total}: ${m.nombre || m.rut}…`); return; }
+  if (m.type === "RESULT"){
+    const r = m.result || {};
+    if (r.loginStatus === "ok" && r.scrapeOk){
+      const ext = leerCursosExt();
+      ext[normRut(m.rut)] = { cursos: mapCursos(r.courses), fecha: new Date().toISOString() };
+      guardarCursosExt(ext);
+      render();
+    } else {
+      const motivo = r.loginStatus === "clave_incorrecta" ? "clave incorrecta" : r.loginStatus === "requiere_accion" ? "la plataforma pide una acción (¿cambio de clave?)" : (r.error || "error");
+      extErrores.push(`${m.nombre || m.rut}: ${String(motivo).slice(0,80)}`);
+    }
+    return;
+  }
+  if (m.type === "DONE"){
+    btnCursos(false);
+    const hora = new Date().toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit"});
+    msgCursos(`Cursos actualizados ${hora}` + (m.cancelled ? " (detenido)" : "") + (extErrores.length ? ` · ${extErrores.length} con problemas: ${extErrores.slice(0,3).join("; ")}${extErrores.length > 3 ? "…" : ""}` : ""));
+    return;
+  }
+  if (m.type === "ERROR" || m.type === "DISCONNECTED"){
+    if (extCorriendo){ btnCursos(false); msgCursos(m.error || "Se interrumpió la comunicación con la extensión. Recarga la página."); }
+  }
+});
+
+$("btnCursos").onclick = () => {
+  if (extCorriendo){ aExt({type:"CANCELAR"}); msgCursos("Deteniendo…"); return; }
+  if (!extActiva){
+    aExt({type:"PING"});
+    setTimeout(() => {
+      if (extActiva) $("btnCursos").onclick();
+      else msgCursos("No detecto la extensión «ICB – Monitor de Capacitación» en este Chrome. Instálala (carpeta extension/ del repositorio) y recarga la página.");
+    }, 400);
+    return;
+  }
+  const lista = datos.filter(d => d.estado === "Enviado a curso" && rutValido(d.rut) && (!SUP || d.cod.toUpperCase() === SUP))
+                     .map(d => ({ nombre: d.postulante, rut: normRut(d.rut) }));
+  if (!lista.length){ msgCursos("No hay postulantes en «Enviado a curso» con RUT válido."); return; }
+  if (!confirm(`Se consultará la plataforma de capacitación para ${lista.length} postulante(s) en «Enviado a curso» (tarda unos ${Math.max(1, Math.round(lista.length * 0.4))} min). Se cerrará tu sesión en icb.hr-solutions.cl. ¿Continuar?`)) return;
+  extErrores = [];
+  btnCursos(true);
+  msgCursos("Enviando a la extensión…");
+  aExt({type:"ACTUALIZAR", candidatos: lista});
+};
+aExt({type:"PING"}); setTimeout(() => aExt({type:"PING"}), 1500);
 
 $("mes").onchange = render;
 $("alertas").onclick = () => { soloAlertas = !soloAlertas; render(); };
