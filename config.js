@@ -26,7 +26,7 @@ globalThis.ICB_CONFIG = {
   // Opcional pero MUY recomendado una vez que lo sepas: URL directa de la
   // página de Capacitación (donde se ven los 3 cursos y sus notas).
   // Si lo dejas vacío ('') la extensión hará click en el enlace de abajo.
-  CAPACITACION_URL: '',
+  CAPACITACION_URL: 'https://icb.hr-solutions.cl/local/ncdashboard/?id=1',
 
   /* ───────────── 2. SELECTORES CSS ───────────── */
   SELECTORS: {
@@ -44,10 +44,11 @@ globalThis.ICB_CONFIG = {
     capacitacionLink: '',                                     // ← ej: 'a[href*="capacitacion"]'
 
     // ── CURSOS / NOTAS (en la página de Capacitación) ──
-    courseRow:    'table tbody tr',                           // ← UNA fila (o tarjeta) por curso
-    courseName:   'td:nth-child(1)',                          // ← nombre del curso, relativo a la fila
-    courseStatus: 'td:nth-child(2)',                          // ← estado/avance del curso, relativo a la fila
-    courseGrade:  'td:nth-child(3)'                           // ← calificación/nota, relativo a la fila
+    // Vacío = se detecta solo: por cada courseName se sube hasta el contenedor que también tenga courseStatus.
+    courseRow:    '',
+    courseName:   '.program-title',                           // ← nombre del curso (ej: "Creciendo con Clientes")
+    courseStatus: '.program-info .value',                     // ← porcentaje de avance (ej: "100%")
+    courseGrade:  ''                                          // ← sin nota separada: se decide por el 100%
   },
 
   // Texto para encontrar el enlace si capacitacionLink está vacío
@@ -61,7 +62,7 @@ globalThis.ICB_CONFIG = {
   // Opcional: nombres (o parte del nombre) de los 3 cursos obligatorios.
   // Se busca por "contiene" (sin tildes ni mayúsculas) y el ORDEN debe ser el de la app web:
   // 1.º Clientes, 2.º Inducción, 3.º Manejo a la defensiva. Si falta alguno aparece como "No encontrado".
-  COURSE_NAMES: ['Clientes', 'Inducción', 'Defensiva'],   // orden = C, I, M de la app de postulantes
+  COURSE_NAMES: ['Clientes', 'Inducción', 'Defensiva']  /* Creciendo con Clientes · Inducción Canal Tradicional · Conducción a la Defensiva */,   // orden = C, I, M de la app de postulantes
 
   // Cómo saber si un curso está COMPLETO. Se compara el texto del estado
   // en minúsculas y sin tildes.
@@ -71,7 +72,7 @@ globalThis.ICB_CONFIG = {
 
   // true = si el curso tiene una nota numérica, se cuenta como completo
   // aunque el texto de estado no lo diga.
-  COMPLETE_IF_HAS_GRADE: false,
+  COMPLETE_IF_HAS_GRADE: false,   // dejar en false: aquí el avance es un porcentaje
 
   /* ───────────── 4. TIEMPOS (milisegundos) ───────────── */
   DELAY_BETWEEN_MS: 1500,        // pausa entre un candidato y el siguiente
