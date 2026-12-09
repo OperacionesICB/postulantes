@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor de Capacitación – Candidatos a Gestor</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #fff; --ink: #1f2933; --muted: #6b7785; --line: #e3e8ee;
+    --brand: #1f4e79; --ok: #1b7f3b; --ok-bg: #dff5e5; --warn: #9a6200; --warn-bg: #fff1d6;
+    --bad: #b42318; --bad-bg: #fde4e1; --none: #52606d; --none-bg: #e9edf2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: var(--brand); color: #fff; padding: 16px 28px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 2px 0 0; opacity: .85; font-size: 13px; }
+  main { max-width: 1280px; margin: 20px auto; padding: 0 20px 40px; display: grid; gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .card h2 { margin: 0 0 8px; font-size: 15px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 4px 0; }
+  textarea { width: 100%; min-height: 130px; resize: vertical; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font: 13px/1.4 ui-monospace, Consolas, monospace; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  button:hover:not(:disabled) { background: #f0f3f7; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: #173d5e; }
+  button.danger { color: var(--bad); }
+  #runBox { margin-top: 12px; }
+  progress { width: 100%; height: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip { padding: 6px 12px; border-radius: 999px; font-weight: 600; font-size: 12.5px; background: var(--none-bg); color: var(--none); }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); }
+  .chip.bad { background: var(--bad-bg); color: var(--bad); }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  input[type=search] { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 240px; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); position: sticky; top: 0; }
+  td.rut { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
+  td.when { white-space: nowrap; color: var(--muted); font-size: 12.5px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .badge.bad { background: var(--bad-bg); color: var(--bad); }
+  .badge.none { background: var(--none-bg); color: var(--none); }
+  ul.courses { list-style: none; margin: 0; padding: 0; }
+  ul.courses li { padding: 1px 0; }
+  .c-ok { color: var(--ok); font-weight: 700; }
+  .c-no { color: var(--muted); font-weight: 700; }
+  .note { font-size: 12px; color: var(--bad); margin-top: 3px; max-width: 360px; word-break: break-word; }
+  .note.soft { color: var(--warn); }
+  .empty { text-align: center; color: var(--muted); padding: 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Monitor de Capacitación – Candidatos a Gestor</h1>
+  <p>icb.hr-solutions.cl · los datos se guardan solo en este navegador (chrome.storage.local)</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. Pega la lista de candidatos</h2>
+    <p class="hint">Una fila por candidato con <b>Nombre</b> y <b>RUT</b> (pegado directo desde Excel, o separado por «;» o «,»). El RUT puede venir con o sin puntos.</p>
+    <textarea id="input" spellcheck="false" placeholder="Juan Pérez Soto&#9;18.456.789-0&#10;María González Rojas&#9;17.123.456-K"></textarea>
+    <div id="parseInfo" class="hint"></div>
+    <div class="actions">
+      <button id="btnPaste">📋 Pegar desde portapapeles</button>
+      <button id="btnRun" class="primary">Actualizar Status</button>
+      <button id="btnTest" title="Procesa solo el primero, con la pestaña visible y sin cerrarla, para depurar selectores">🔍 Probar con el 1.º (pestaña visible)</button>
+      <button id="btnStop" disabled>⏹ Detener</button>
+      <button id="btnRerun">↻ Reprocesar todos los guardados</button>
+      <button id="btnCsv">⬇ Exportar CSV / Excel</button>
+      <button id="btnClear" class="danger">🗑 Borrar todo</button>
+    </div>
+    <div id="runBox" hidden>
+      <progress id="bar" value="0" max="1"></progress>
+      <div id="runText" class="hint"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Estado de capacitación</h2>
+    <div class="chips" id="chips"></div>
+    <div class="toolbar">
+      <input type="search" id="filter" placeholder="Filtrar por nombre o RUT…">
+      <span class="hint" id="count"></span>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nombre</th><th>RUT</th><th>Progreso</th><th>Cursos (estado · nota)</th><th>Login</th><th>Actualizado</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>
