@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "ICB - Monitor de Capacitación de Candidatos",
+  "version": "1.1.0",
+  "description": "Dashboard local para revisar el avance de capacitación (3 cursos y notas) de candidatos a gestor en icb.hr-solutions.cl.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting",
+    "cookies",
+    "browsingData",
+    "clipboardRead"
+  ],
+  "host_permissions": [
+    "https://icb.hr-solutions.cl/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://operacionesicb.github.io/postulantes/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "Abrir dashboard de capacitación"
+  }
+}
