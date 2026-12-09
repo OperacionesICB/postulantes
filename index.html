@@ -112,8 +112,10 @@
     <button id="refresh" type="button">Actualizar ahora</button>
     <button id="btnCursos" type="button" title="Consulta en la plataforma de capacitación los cursos de los postulantes en «Enviado a curso». Requiere la extensión instalada en este Chrome.">Actualizar cursos</button>
     <span class="meta" id="metaCursos" style="margin-left:0"></span>
+    <span class="meta" id="extEstado" style="margin-left:0">Extensión: detectando…</span>
     <span class="meta" id="meta"></span>
   </div>
+  <details id="logExt" style="margin-bottom:10px"><summary class="small" style="cursor:pointer">Registro de la extensión (para diagnóstico)</summary><pre id="logExtTxt" class="small" style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:180px;overflow:auto;white-space:pre-wrap;margin:6px 0 0"></pre></details>
   <div id="board" class="board" hidden></div>
   <div class="bt" id="bt2" hidden>Cerrados</div>
   <div id="board2" class="board cerrados" hidden></div>
@@ -382,6 +384,18 @@ function mapCursos(courses){
 }
 
 let extActiva = false, extCorriendo = false, extErrores = [];
+function logExt(t){
+  const el = $("logExtTxt"); if (!el) return;
+  el.textContent += new Date().toLocaleTimeString("es-CL") + "  " + t + "\n";
+  el.scrollTop = el.scrollHeight;
+}
+function setExt(on){
+  if (on && !extActiva) logExt("Extensión detectada.");
+  extActiva = on;
+  const e = $("extEstado");
+  e.textContent = on ? "Extensión: conectada ✓" : "Extensión: no detectada ✗";
+  e.style.color = on ? "var(--ing)" : "var(--rec)";
+}
 const aExt = msg => window.postMessage(Object.assign({source:"ICB_PAGE"}, msg), location.origin);
 const msgCursos = t => { $("metaCursos").textContent = t; };
 function btnCursos(corriendo){ extCorriendo = corriendo; $("btnCursos").textContent = corriendo ? "Detener actualización" : "Actualizar cursos"; }
@@ -389,7 +403,8 @@ function btnCursos(corriendo){ extCorriendo = corriendo; $("btnCursos").textCont
 window.addEventListener("message", ev => {
   if (ev.source !== window || !ev.data || ev.data.source !== "ICB_EXT") return;
   const m = ev.data;
-  if (m.type === "READY") { extActiva = true; return; }
+  if (m.type !== "READY") logExt("← " + JSON.stringify(m).slice(0, 300));
+  if (m.type === "READY") { setExt(true); return; }
   if (m.type === "STARTED") { msgCursos(`Iniciando: ${m.total} postulante(s)…`); return; }
   if (m.type === "PROGRESS") { msgCursos(`Consultando ${m.i} de ${m.total}: ${m.nombre || m.rut}…`); return; }
   if (m.type === "RESULT"){
@@ -419,6 +434,7 @@ window.addEventListener("message", ev => {
 $("btnCursos").onclick = () => {
   if (extCorriendo){ aExt({type:"CANCELAR"}); msgCursos("Deteniendo…"); return; }
   if (!extActiva){
+    logExt("Clic en Actualizar cursos, pero la extensión no responde. Probando de nuevo…");
     aExt({type:"PING"});
     setTimeout(() => {
       if (extActiva) $("btnCursos").onclick();
@@ -429,13 +445,16 @@ $("btnCursos").onclick = () => {
   const lista = datos.filter(d => d.estado === "Enviado a curso" && rutValido(d.rut) && (!SUP || d.cod.toUpperCase() === SUP))
                      .map(d => ({ nombre: d.postulante, rut: normRut(d.rut) }));
   if (!lista.length){ msgCursos("No hay postulantes en «Enviado a curso» con RUT válido."); return; }
-  if (!confirm(`Se consultará la plataforma de capacitación para ${lista.length} postulante(s) en «Enviado a curso» (tarda unos ${Math.max(1, Math.round(lista.length * 0.4))} min). Se cerrará tu sesión en icb.hr-solutions.cl. ¿Continuar?`)) return;
   extErrores = [];
+  logExt("→ ACTUALIZAR " + lista.length + " postulante(s): " + lista.map(x => x.rut).join(", "));
   btnCursos(true);
   msgCursos("Enviando a la extensión…");
   aExt({type:"ACTUALIZAR", candidatos: lista});
 };
 aExt({type:"PING"}); setTimeout(() => aExt({type:"PING"}), 1500);
+// Si en 3 s no hay respuesta se marca como no detectada; sigue intentando cada 4 s
+setTimeout(() => { if (!extActiva) setExt(false); }, 3000);
+setInterval(() => { if (!extActiva) aExt({type:"PING"}); }, 4000);
 
 $("mes").onchange = render;
 $("alertas").onclick = () => { soloAlertas = !soloAlertas; render(); };
