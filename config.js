@@ -1,95 +1,95 @@
 /* ==========================================================================
-   config.js  —  ÚNICO archivo que tienes que editar para ajustar la extensión
+   config.js  \u2014  \u00daNICO archivo que tienes que editar para ajustar la extensi\u00f3n
    Lo cargan background.js, content.js y dashboard.html.
 
-   CÓMO ENCONTRAR LOS SELECTORES (F12):
-   1) Abre la página, F12 → pestaña "Elementos" (Elements).
+   C\u00d3MO ENCONTRAR LOS SELECTORES (F12):
+   1) Abre la p\u00e1gina, F12 \u2192 pesta\u00f1a "Elementos" (Elements).
    2) Click en el icono de la flecha (arriba a la izquierda del panel) y haz
-      click sobre el elemento (campo usuario, botón, fila de curso, etc.).
-   3) En el HTML resaltado: click derecho → Copy → Copy selector.
+      click sobre el elemento (campo usuario, bot\u00f3n, fila de curso, etc.).
+   3) En el HTML resaltado: click derecho \u2192 Copy \u2192 Copy selector.
       (Para filas/columnas conviene escribirlo a mano, ej: "table tbody tr"
        y "td:nth-child(2)").
-   4) Pruébalo en la pestaña "Consola":  document.querySelectorAll('TU_SELECTOR')
-      Debe devolver el número de elementos que esperas.
+   4) Pru\u00e9balo en la pesta\u00f1a "Consola":  document.querySelectorAll('TU_SELECTOR')
+      Debe devolver el n\u00famero de elementos que esperas.
 
-   NOTA: la URL /login/index.php sugiere que la plataforma es Moodle, así que
-   dejé valores típicos de Moodle como punto de partida. Los de la sección
-   "CAPACITACIÓN" son solo una suposición: DEBES revisarlos.
+   NOTA: la URL /login/index.php sugiere que la plataforma es Moodle, as\u00ed que
+   dej\u00e9 valores t\u00edpicos de Moodle como punto de partida. Los de la secci\u00f3n
+   "CAPACITACI\u00d3N" son solo una suposici\u00f3n: DEBES revisarlos.
    ========================================================================== */
 
 globalThis.ICB_CONFIG = {
 
-  /* ───────────── 1. URLs ───────────── */
+  /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 1. URLs \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
   BASE_URL: 'https://icb.hr-solutions.cl',
   LOGIN_URL: 'https://icb.hr-solutions.cl/login/index.php',
 
   // Opcional pero MUY recomendado una vez que lo sepas: URL directa de la
-  // página de Capacitación (donde se ven los 3 cursos y sus notas).
-  // Si lo dejas vacío ('') la extensión hará click en el enlace de abajo.
+  // p\u00e1gina de Capacitaci\u00f3n (donde se ven los 3 cursos y sus notas).
+  // Si lo dejas vac\u00edo ('') la extensi\u00f3n har\u00e1 click en el enlace de abajo.
   CAPACITACION_URL: 'https://icb.hr-solutions.cl/local/ncdashboard/?id=1',
 
-  /* ───────────── 2. SELECTORES CSS ───────────── */
+  /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 2. SELECTORES CSS \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
   SELECTORS: {
 
-    // ── LOGIN ──
-    userInput:  '#username, input[name="username"]',          // ← campo usuario (RUT)
-    passInput:  '#password, input[name="password"]',          // ← campo contraseña
-    loginButton:'#loginbtn, button[type="submit"], input[type="submit"]', // ← botón "Acceder"
-    loginError: '#loginerrormessage, .loginerrors, .login-form .alert-danger', // ← mensaje de clave incorrecta
-    loggedInMarker: '.usermenu, #user-menu-toggle, a[href*="logout.php"]',     // ← algo que solo exista con sesión iniciada
+    // \u2500\u2500 LOGIN \u2500\u2500
+    userInput:  '#username, input[name="username"]',          // \u2190 campo usuario (RUT)
+    passInput:  '#password, input[name="password"]',          // \u2190 campo contrase\u00f1a
+    loginButton:'#loginbtn, button[type="submit"], input[type="submit"]', // \u2190 bot\u00f3n "Acceder"
+    loginError: '#loginerrormessage, .loginerrors, .login-form .alert-danger', // \u2190 mensaje de clave incorrecta
+    loggedInMarker: '.usermenu, #user-menu-toggle, a[href*="logout.php"]',     // \u2190 algo que solo exista con sesi\u00f3n iniciada
 
-    // ── ENLACE A "CAPACITACIÓN" ──
-    // Si lo dejas vacío, se busca cualquier enlace/botón cuyo texto contenga
-    // CAPACITACION_TEXT (sin distinguir mayúsculas ni tildes).
-    capacitacionLink: '',                                     // ← ej: 'a[href*="capacitacion"]'
+    // \u2500\u2500 ENLACE A "CAPACITACI\u00d3N" \u2500\u2500
+    // Si lo dejas vac\u00edo, se busca cualquier enlace/bot\u00f3n cuyo texto contenga
+    // CAPACITACION_TEXT (sin distinguir may\u00fasculas ni tildes).
+    capacitacionLink: '',                                     // \u2190 ej: 'a[href*="capacitacion"]'
 
-    // ── CURSOS / NOTAS (en la página de Capacitación) ──
-    // Vacío = se detecta solo: por cada courseName se sube hasta el contenedor que también tenga courseStatus.
+    // \u2500\u2500 CURSOS / NOTAS (en la p\u00e1gina de Capacitaci\u00f3n) \u2500\u2500
+    // Vac\u00edo = se detecta solo: por cada courseName se sube hasta el contenedor que tambi\u00e9n tenga courseStatus.
     courseRow:    '',
-    courseName:   '.program-title',                           // ← nombre del curso (ej: "Creciendo con Clientes")
-    courseStatus: '.program-info .value',                     // ← porcentaje de avance (ej: "100%")
-    courseGrade:  ''                                          // ← sin nota separada: se decide por el 100%
+    courseName:   '.program-title',                           // \u2190 nombre del curso (ej: "Creciendo con Clientes")
+    courseStatus: '.program-info .value',                     // \u2190 porcentaje de avance (ej: "100%")
+    courseGrade:  ''                                          // \u2190 sin nota separada: se decide por el 100%
   },
 
-  // Texto para encontrar el enlace si capacitacionLink está vacío
-  CAPACITACION_TEXT: 'Capacitación',
+  // Texto para encontrar el enlace si capacitacionLink est\u00e1 vac\u00edo
+  CAPACITACION_TEXT: 'Capacitaci\u00f3n',
 
-  /* ───────────── 3. REGLAS DE NEGOCIO ───────────── */
+  /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 3. REGLAS DE NEGOCIO \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
-  // Cantidad de cursos obligatorios (denominador del progreso: 2/3, 3/3…)
+  // Cantidad de cursos obligatorios (denominador del progreso: 2/3, 3/3\u2026)
   TOTAL_COURSES: 3,
 
   // Opcional: nombres (o parte del nombre) de los 3 cursos obligatorios.
-  // Se busca por "contiene" (sin tildes ni mayúsculas) y el ORDEN debe ser el de la app web:
-  // 1.º Clientes, 2.º Inducción, 3.º Manejo a la defensiva. Si falta alguno aparece como "No encontrado".
-  COURSE_NAMES: ['Clientes', 'Inducción', 'Defensiva']  /* Creciendo con Clientes · Inducción Canal Tradicional · Conducción a la Defensiva */,   // orden = C, I, M de la app de postulantes
+  // Se busca por "contiene" (sin tildes ni may\u00fasculas) y el ORDEN debe ser el de la app web:
+  // 1.\u00ba Clientes, 2.\u00ba Inducci\u00f3n, 3.\u00ba Manejo a la defensiva. Si falta alguno aparece como "No encontrado".
+  COURSE_NAMES: ['Clientes', 'Inducci\u00f3n', 'Defensiva']  /* Creciendo con Clientes \u00b7 Inducci\u00f3n Canal Tradicional \u00b7 Conducci\u00f3n a la Defensiva */,   // orden = C, I, M de la app de postulantes
 
-  // Cómo saber si un curso está COMPLETO. Se compara el texto del estado
-  // en minúsculas y sin tildes.
+  // C\u00f3mo saber si un curso est\u00e1 COMPLETO. Se compara el texto del estado
+  // en min\u00fasculas y sin tildes.
   // Primero se revisa NOT_COMPLETED; si no calza, se revisa COMPLETED.
   STATUS_NOT_COMPLETED_REGEX: /(incomplet|no\s+complet|pendiente|sin\s+iniciar|no\s+iniciad|en\s+curso|en\s+progreso|no\s+aprobad|reprobad)/,
   STATUS_COMPLETED_REGEX:     /(complet|aprobad|finaliz|terminad|100\s*%)/,
 
-  // true = si el curso tiene una nota numérica, se cuenta como completo
+  // true = si el curso tiene una nota num\u00e9rica, se cuenta como completo
   // aunque el texto de estado no lo diga.
-  COMPLETE_IF_HAS_GRADE: false,   // dejar en false: aquí el avance es un porcentaje
+  COMPLETE_IF_HAS_GRADE: false,   // dejar en false: aqu\u00ed el avance es un porcentaje
 
-  /* ───────────── 4. TIEMPOS (milisegundos) ───────────── */
+  /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 4. TIEMPOS (milisegundos) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
   DELAY_BETWEEN_MS: 1500,        // pausa entre un candidato y el siguiente
-  PAGE_TIMEOUT_MS: 30000,        // máximo esperando que cargue una página
-  WAIT_ROWS_MS: 15000,           // máximo esperando que aparezcan las filas de cursos
-  CANDIDATE_TIMEOUT_MS: 120000,  // máximo total por candidato
-  SETTLE_MS: 800,                // pausa extra para que termine de pintarse la página
-  NO_NAV_GRACE_MS: 6000          // si tras un click no hay navegación en este tiempo, se sigue igual
+  PAGE_TIMEOUT_MS: 30000,        // m\u00e1ximo esperando que cargue una p\u00e1gina
+  WAIT_ROWS_MS: 15000,           // m\u00e1ximo esperando que aparezcan las filas de cursos
+  CANDIDATE_TIMEOUT_MS: 120000,  // m\u00e1ximo total por candidato
+  SETTLE_MS: 800,                // pausa extra para que termine de pintarse la p\u00e1gina
+  NO_NAV_GRACE_MS: 6000          // si tras un click no hay navegaci\u00f3n en este tiempo, se sigue igual
 };
 
 
 /* ==========================================================================
-   Utilidades compartidas — no necesitas tocar nada de aquí hacia abajo
+   Utilidades compartidas \u2014 no necesitas tocar nada de aqu\u00ed hacia abajo
    ========================================================================== */
 globalThis.ICB_UTIL = {
 
-  // Busca un RUT dentro de una línea. Acepta 18.456.789-0 / 18456789-0 / 184567890
+  // Busca un RUT dentro de una l\u00ednea. Acepta 18.456.789-0 / 18456789-0 / 184567890
   findRut(line) {
     const m = String(line).match(/(\d{1,2}(?:\.?\d{3}){2})\s*-?\s*([\dkK])(?![\dkK])/);
     if (!m) return null;
@@ -98,7 +98,7 @@ globalThis.ICB_UTIL = {
     return { rut: `${body}-${dv}`, body, dv, start: m.index, end: m.index + m[0].length };
   },
 
-  // Valida el dígito verificador (módulo 11)
+  // Valida el d\u00edgito verificador (m\u00f3dulo 11)
   dvOk(body, dv) {
     let sum = 0, mul = 2;
     for (let i = body.length - 1; i >= 0; i--) {
@@ -110,10 +110,10 @@ globalThis.ICB_UTIL = {
     return exp === dv;
   },
 
-  // Usuario = RUT sin puntos y con guion. Clave = primeros 5 dígitos del RUT.
+  // Usuario = RUT sin puntos y con guion. Clave = primeros 5 d\u00edgitos del RUT.
   buildCredentials(rut) {
     const m = /^(\d{7,8})-([\dK])$/.exec(String(rut));
-    if (!m) return { ok: false, error: `RUT con formato inválido: ${rut}` };
+    if (!m) return { ok: false, error: `RUT con formato inv\u00e1lido: ${rut}` };
     return { ok: true, usuario: `${m[1]}-${m[2]}`, password: m[1].slice(0, 5) };
   }
 };

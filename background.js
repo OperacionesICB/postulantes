@@ -1,7 +1,7 @@
-/* background.js — service worker (Manifest V3)
-   Recibe del dashboard un candidato a la vez, limpia la sesión del sitio,
-   abre una pestaña, inicia sesión, va a Capacitación, extrae los cursos
-   y cierra la pestaña. La secuencia (uno tras otro) la controla dashboard.js. */
+/* background.js \u2014 service worker (Manifest V3)
+   Recibe del dashboard un candidato a la vez, limpia la sesi\u00f3n del sitio,
+   abre una pesta\u00f1a, inicia sesi\u00f3n, va a Capacitaci\u00f3n, extrae los cursos
+   y cierra la pesta\u00f1a. La secuencia (uno tras otro) la controla dashboard.js. */
 
 importScripts('config.js');
 
@@ -10,11 +10,12 @@ const U = globalThis.ICB_UTIL;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const normTxt = (s) =>
-  String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
-/* Click en el icono de la extensión → abre el dashboard */
+/* Click en el icono de la extensi\u00f3n \u2192 abre la p\u00e1gina de postulantes (tiene el bot\u00f3n \u00abActualizar cursos\u00bb).
+   El dashboard antiguo sigue disponible para depurar en chrome-extension://<ID>/dashboard.html */
 chrome.action.onClicked.addListener(() => {
-  chrome.tabs.create({ url: chrome.runtime.getURL('dashboard.html') });
+  chrome.tabs.create({ url: 'https://operacionesicb.github.io/postulantes/' });
 });
 
 /* Mensajes desde el dashboard */
@@ -23,16 +24,16 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     processCandidate(msg.candidate, !!msg.debug)
       .then(sendResponse)
       .catch((e) => sendResponse(fail('error', e && e.message ? e.message : String(e))));
-    return true; // respuesta asíncrona
+    return true; // respuesta as\u00edncrona
   }
 });
 
-/* ---------- Resultado de error estándar ---------- */
+/* ---------- Resultado de error est\u00e1ndar ---------- */
 function fail(loginStatus, error) {
   return { loginStatus, error, courses: [], completados: 0, total: CFG.TOTAL_COURSES, scrapeOk: false };
 }
 
-/* ---------- Limpieza de sesión del sitio ---------- */
+/* ---------- Limpieza de sesi\u00f3n del sitio ---------- */
 async function clearSession() {
   const origin = new URL(CFG.BASE_URL).origin;
   try {
@@ -41,7 +42,7 @@ async function clearSession() {
       { cookies: true, localStorage: true, indexedDB: true, cacheStorage: true, serviceWorkers: true }
     );
   } catch (e) {
-    console.warn('browsingData.remove falló, uso solo cookies:', e);
+    console.warn('browsingData.remove fall\u00f3, uso solo cookies:', e);
   }
   try {
     const host = new URL(origin).hostname;
@@ -60,23 +61,23 @@ async function clearSession() {
   }
 }
 
-/* ---------- Utilidades de pestañas ---------- */
+/* ---------- Utilidades de pesta\u00f1as ---------- */
 async function waitComplete(tabId, timeout) {
   const t0 = Date.now();
   while (Date.now() - t0 < timeout) {
     const tab = await chrome.tabs.get(tabId);
     const url = tab.url || '';
     if (url.startsWith('chrome-error://')) {
-      throw new Error('No se pudo cargar la página (sin conexión o bloqueada).');
+      throw new Error('No se pudo cargar la p\u00e1gina (sin conexi\u00f3n o bloqueada).');
     }
     if (tab.status === 'complete' && url && !url.startsWith('about:') && !url.startsWith('chrome://')) return tab;
     await sleep(300);
   }
-  throw new Error('Tiempo agotado esperando que cargue la página.');
+  throw new Error('Tiempo agotado esperando que cargue la p\u00e1gina.');
 }
 
-/* Empezar a escuchar ANTES de la acción que provoca la navegación.
-   Resuelve cuando se vio loading → complete; o tras NO_NAV_GRACE_MS si no hubo navegación. */
+/* Empezar a escuchar ANTES de la acci\u00f3n que provoca la navegaci\u00f3n.
+   Resuelve cuando se vio loading \u2192 complete; o tras NO_NAV_GRACE_MS si no hubo navegaci\u00f3n. */
 function waitNavigation(tabId) {
   let cancel = () => {};
   const promise = new Promise((resolve, reject) => {
@@ -97,7 +98,7 @@ function waitNavigation(tabId) {
       if (info.status === 'complete' && sawLoading) done();
     };
     g = setTimeout(() => { if (!sawLoading) done(); }, CFG.NO_NAV_GRACE_MS);
-    t = setTimeout(() => done(new Error('Tiempo agotado durante la navegación.')), CFG.PAGE_TIMEOUT_MS);
+    t = setTimeout(() => done(new Error('Tiempo agotado durante la navegaci\u00f3n.')), CFG.PAGE_TIMEOUT_MS);
     chrome.tabs.onUpdated.addListener(listener);
     cancel = () => done();
   });
@@ -112,7 +113,7 @@ async function navigate(tabId, url) {
   await waitComplete(tabId, CFG.PAGE_TIMEOUT_MS);
 }
 
-/* Inyecta config.js + content.js y llama a una función de content.js */
+/* Inyecta config.js + content.js y llama a una funci\u00f3n de content.js */
 async function runInTab(tabId, fn, args = [], retries = 3) {
   let lastErr;
   for (let i = 0; i < retries; i++) {
@@ -144,8 +145,8 @@ function withTimeout(promise, ms, msg) {
 function judgeLogin(s) {
   if (s.errorText) return { status: 'clave_incorrecta', msg: s.errorText };
   if (s.loggedInMarker) return { status: 'ok' };
-  if (s.hasLoginForm) return { status: 'clave_incorrecta', msg: 'Siguió en la pantalla de login sin mensaje de error.' };
-  if (s.onlyPassword) return { status: 'requiere_accion', msg: 'La plataforma pide una acción extra (¿cambio de contraseña?).' };
+  if (s.hasLoginForm) return { status: 'clave_incorrecta', msg: 'Sigui\u00f3 en la pantalla de login sin mensaje de error.' };
+  if (s.onlyPassword) return { status: 'requiere_accion', msg: 'La plataforma pide una acci\u00f3n extra (\u00bfcambio de contrase\u00f1a?).' };
   return { status: 'ok' };
 }
 
@@ -158,7 +159,7 @@ function isCompleted(c) {
 }
 
 /* ---------- Flujo por candidato ---------- */
-// Un solo candidato a la vez, aunque lo pidan el dashboard y la página web al mismo tiempo
+// Un solo candidato a la vez, aunque lo pidan el dashboard y la p\u00e1gina web al mismo tiempo
 let lock = Promise.resolve();
 function processCandidate(candidate, debug) {
   const run = lock.then(() => processCandidateInner(candidate, debug));
@@ -207,7 +208,7 @@ async function runFlow(tabId, usuario, password) {
   const verdict = judgeLogin(state);
   if (verdict.status !== 'ok') return fail(verdict.status, verdict.msg);
 
-  /* 2) Ir a Capacitación */
+  /* 2) Ir a Capacitaci\u00f3n */
   if (CFG.CAPACITACION_URL) {
     await navigate(tabId, CFG.CAPACITACION_URL);
   } else {
@@ -216,7 +217,7 @@ async function runFlow(tabId, usuario, password) {
     if (!g || !g.found) {
       nav2.cancel();
       const menu = g && g.menu && g.menu.length ? ` Enlaces vistos: ${g.menu.slice(0, 15).join(' | ')}` : '';
-      return { ...fail('ok', `Login OK, pero no encontré el enlace a Capacitación.${menu}`) };
+      return { ...fail('ok', `Login OK, pero no encontr\u00e9 el enlace a Capacitaci\u00f3n.${menu}`) };
     }
     if (g.href) {
       nav2.cancel();
@@ -231,8 +232,8 @@ async function runFlow(tabId, usuario, password) {
   /* 3) Extraer cursos */
   const sc = await runInTab(tabId, 'scrapeCourses');
   if (!sc || !sc.ok) {
-    const extra = sc && sc.pageText ? ` Texto de la página: «${sc.pageText}»` : '';
-    return fail('ok', `Login OK, pero no encontré filas de cursos (revisa SELECTORS.courseRow).${extra}`);
+    const extra = sc && sc.pageText ? ` Texto de la p\u00e1gina: \u00ab${sc.pageText}\u00bb` : '';
+    return fail('ok', `Login OK, pero no encontr\u00e9 filas de cursos (revisa SELECTORS.courseRow).${extra}`);
   }
 
   let courses;
@@ -259,8 +260,8 @@ async function runFlow(tabId, usuario, password) {
 
 
 /* ==========================================================================
-   Cola disparada desde la página web (bridge.js → puerto "icb-page")
-   La página manda [{nombre, rut}] y recibe PROGRESS / RESULT / DONE.
+   Cola disparada desde la p\u00e1gina web (bridge.js \u2192 puerto "icb-page")
+   La p\u00e1gina manda [{nombre, rut}] y recibe PROGRESS / RESULT / DONE.
    ========================================================================== */
 let pageRunActive = false;
 
@@ -272,7 +273,7 @@ chrome.runtime.onConnect.addListener((port) => {
     if (!msg) return;
     if (msg.type === 'CANCEL') { cancelled = true; return; }
     if (msg.type !== 'START') return;
-    if (pageRunActive) { safePost(port, { type: 'ERROR', error: 'Ya hay una actualización en curso.' }); return; }
+    if (pageRunActive) { safePost(port, { type: 'ERROR', error: 'Ya hay una actualizaci\u00f3n en curso.' }); return; }
     pageRunActive = true;
     try { await runQueue(msg.candidatos, port, () => cancelled); }
     catch (e) { safePost(port, { type: 'ERROR', error: e && e.message ? e.message : String(e) }); }
@@ -306,7 +307,7 @@ async function runQueue(cands, port, isCancelled) {
   safePost(port, { type: 'DONE', cancelled: isCancelled(), procesados: i, total: list.length });
 }
 
-// Deja también el resultado en el dashboard de la extensión
+// Deja tambi\u00e9n el resultado en el dashboard de la extensi\u00f3n
 async function mergeIntoStorage(c, result) {
   const { candidatos = {} } = await chrome.storage.local.get('candidatos');
   candidatos[c.rut] = { ...(candidatos[c.rut] || {}), nombre: c.nombre || (candidatos[c.rut] || {}).nombre || '', rut: c.rut, usuario: c.rut, ...result, updatedAt: Date.now() };

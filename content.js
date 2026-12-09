@@ -1,12 +1,12 @@
-/* content.js — se inyecta desde background.js (chrome.scripting) dentro de la
-   pestaña de icb.hr-solutions.cl. Aquí NO hay selectores: todos están en config.js */
+/* content.js \u2014 se inyecta desde background.js (chrome.scripting) dentro de la
+   pesta\u00f1a de icb.hr-solutions.cl. Aqu\u00ed NO hay selectores: todos est\u00e1n en config.js */
 (() => {
   const C = globalThis.ICB_CONFIG;
   const S = C.SELECTORS;
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const norm = (s) =>
-    String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const txt = (el) => (el ? String(el.innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim() : '');
   const q = (sel, root = document) => {
     if (!sel) return null;
@@ -28,7 +28,7 @@
     return null;
   }
 
-  // Escribe un valor de forma que también lo detecten frameworks (React/Vue/Angular)
+  // Escribe un valor de forma que tambi\u00e9n lo detecten frameworks (React/Vue/Angular)
   function setValue(el, value) {
     const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value');
     if (desc && desc.set) desc.set.call(el, value); else el.value = value;
@@ -43,7 +43,7 @@
     if (!u || !p) {
       return {
         ok: false,
-        reason: `No encontré el formulario de login (revisa SELECTORS.userInput / passInput). Página: ${document.title} — ${location.href}`
+        reason: `No encontr\u00e9 el formulario de login (revisa SELECTORS.userInput / passInput). P\u00e1gina: ${document.title} \u2014 ${location.href}`
       };
     }
     u.focus();
@@ -60,7 +60,7 @@
     return { ok: true };
   }
 
-  /* 2) Estado después de intentar el login */
+  /* 2) Estado despu\u00e9s de intentar el login */
   function getLoginState() {
     const hasUser = !!q(S.userInput);
     const hasPass = !!q(S.passInput);
@@ -75,7 +75,7 @@
     };
   }
 
-  /* 3) Localizar el enlace a Capacitación. Si tiene href real, se devuelve para navegar directo;
+  /* 3) Localizar el enlace a Capacitaci\u00f3n. Si tiene href real, se devuelve para navegar directo;
         si no, se hace click. */
   function goCapacitacion() {
     let el = q(S.capacitacionLink);
@@ -100,7 +100,7 @@
 
   /* 4) Extraer cursos, estados y notas */
   async function scrapeCourses() {
-    // Si no hay courseRow: cada courseName sube hasta el contenedor que tiene courseStatus y un único courseName
+    // Si no hay courseRow: cada courseName sube hasta el contenedor que tiene courseStatus y un \u00fanico courseName
     const findRows = () => {
       if (S.courseRow) return qa(S.courseRow);
       const rs = [];
@@ -117,7 +117,7 @@
     if (!rows) {
       return { ok: false, pageText: txt(document.body).slice(0, 1200), url: location.href };
     }
-    await sleep(C.SETTLE_MS); // por si las notas se pintan después
+    await sleep(C.SETTLE_MS); // por si las notas se pintan despu\u00e9s
     rows = findRows();
     const courses = rows
       .map((r) => ({
